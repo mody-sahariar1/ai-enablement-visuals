@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Brain Village</title>
+
+<style>
+:root{--ink:#1e293b;--muted:#475569}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(#6fbdf0 0 50%,#17557f 50% 100%);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;user-select:none}
+#s{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+.hl{font-size:40px;font-weight:800;fill:var(--ink);letter-spacing:-.01em}
+.sub{font-size:22px;fill:var(--muted)}
+.sec{font-size:14px;font-weight:800;letter-spacing:.16em;fill:#b45309}
+#hint{position:fixed;right:18px;bottom:12px;font:13px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#e2e8f0;opacity:.85;transition:opacity .8s;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+</style>
+</head>
+<body>
+<svg id="s" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Each department is a house; chiefs of staff fill the houses; bridges connect them into one Foundation Brain"></svg>
+<div id="hint">Click or → for the next step · ← back · F full screen · Esc: all visuals</div>
+<script>
+(function(){
+const NS='http://www.w3.org/2000/svg',S=document.getElementById('s');
+function E(tag,a,p,txt){const e=document.createElementNS(NS,tag);if(a)for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;(p||S).appendChild(e);return e}
+function A(e,a){for(const k in a)e.setAttribute(k,a[k])}
+const clamp=(x,a,b)=>x<a?a:x>b?b:x,lerp=(a,b,u)=>a+(b-a)*u,seg=(t,a,b)=>clamp((t-a)/(b-a),0,1);
+const eio=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2,eo=u=>1-Math.pow(1-u,3);
+const back=u=>{if(u<=0)return 0;const c1=1.9,c3=c1+1;return 1+c3*Math.pow(u-1,3)+c1*Math.pow(u-1,2)};
+const pulse=(t,a,b)=>(t<a||t>b)?0:Math.sin(Math.PI*(t-a)/(b-a));
+function kf(t,K){if(t<=K[0][0])return K[0][1].slice();
+  for(let i=1;i<K.length;i++)if(t<=K[i][0]){const [a,va]=K[i-1],[b,vb]=K[i],u=eio(seg(t,a,b));return va.map((v,j)=>lerp(v,vb[j],u))}
+  return K[K.length-1][1].slice()}
+const f1=x=>x.toFixed(1),tr=(x,y,s,r)=>`translate(${f1(x)} ${f1(y)})`+(r?` rotate(${r.toFixed(2)})`:'')+(s!=null?` scale(${Math.max(0,s).toFixed(3)})`:'');
+const op=(e,v)=>A(e,{opacity:clamp(v,0,1).toFixed(3)});
+let rs=7;const rnd=()=>{rs=(rs*16807)%2147483647;return (rs-1)/2147483646};
+
+/* ---------- the steps ---------- */
+const STEPS=[[0,4.5],[4.5,14.5],[14.5,21.0],[21.0,26.0],[26.0,36.0],[36.0,45.0],[45.0,50.0]];
+const SECTIONS=[[0,4,'DEPARTMENT BRAINS'],[4,7,'FOUNDATION BRAIN']];
+const HLT=['Every department is a house.','Your chief of staff feeds your house.','Every house grows richer.',
+  'But every house stands alone.','Then the bridges come in.','Ask once. Your chief of staff walks across.','Every day, the whole village gets brighter.'];
+const SUBT=['Each house is a department brain.','Every task, rule and lesson goes inside.',"Each department's brain fills with its own work.",
+  "What one house knows, the others can't reach.",'Together, the bridges make one Foundation Brain.','Nobody chases anybody.','One organisation. One brain.'];
+
+/* ---------- the world ---------- */
+const G=594,WY=640,HW=100,HWC=120,CXI=800;
+const DEP=[{n:'Programmes',c:'#10b981',d:'#047857',x:190},{n:'Research & MEL',c:'#8b5cf6',d:'#6d28d9',x:495},
+  {n:'Fundraising',c:'#ec4899',d:'#be185d',x:1105},{n:'Communications',c:'#f59e0b',d:'#b45309',x:1410}];
+DEP.forEach(D=>{D.hx=D.x+12;D.home=D.x-72;D.door=D.hx-20});
+const BR=[{a:282,b:403,h:26,t:[30.4,32.4]},{a:587,b:688,h:22,t:[28.4,30.4]},{a:912,b:1013,h:22,t:[28.4,30.4]},{a:1197,b:1318,h:26,t:[30.4,32.4]}];
+const walkY=x=>{for(const b of BR)if(x>=b.a&&x<=b.b)return G-b.h*Math.sin(Math.PI*(x-b.a)/(b.b-b.a));return G};
+const F1=62,F2=46,RH=40;
+
+/* ---------- defs ---------- */
+const defs=E('defs');
+function lin(id,stops,x2,y2){const g=E('linearGradient',{id,x1:0,y1:0,x2:x2==null?0:x2,y2:y2==null?1:y2},defs);stops.forEach(([o,c,a])=>E('stop',{offset:o,'stop-color':c,'stop-opacity':a==null?1:a},g));return g}
+function rad(id,stops){const g=E('radialGradient',{id},defs);stops.forEach(([o,c,a])=>E('stop',{offset:o,'stop-color':c,'stop-opacity':a==null?1:a},g));return g}
+lin('skyD',[[0,'#6fbdf0'],[.55,'#b5e1f6'],[1,'#f1fafd']]);
+lin('skyN',[[0,'#110f2e'],[.45,'#33245f'],[.78,'#a2477a'],[1,'#ff9b57']]);
+lin('seaD',[[0,'#86d3e8'],[.18,'#4ba8cf'],[1,'#17557f']]);
+lin('seaN',[[0,'#d4826d'],[.1,'#4c3f80'],[1,'#0e1030']]);
+lin('grass',[[0,'#a6e36a'],[1,'#4fae4f']]);
+lin('earth',[[0,'#bd8650'],[1,'#6f4322']]);
+lin('wall',[[0,'#fffbf4'],[1,'#f9e6cc']]);
+lin('hillA',[[0,'#9fd6c8'],[1,'#7fbfae']]);lin('hillB',[[0,'#cdebe3'],[1,'#a9dacd']]);
+lin('beamG',[[0,'#fff3c4',.5],[1,'#fff3c4',0]],1,0);
+lin('tower',[[0,'#ffffff'],[1,'#e6e9f5']],1,0);
+lin('cube1',[[0,'#bfdbfe'],[1,'#3b82f6']]);lin('cube2',[[0,'#fed7aa'],[1,'#e07a5f']]);lin('cube3',[[0,'#bbf7d0'],[1,'#10b981']]);lin('cubeG',[[0,'#fff3b0'],[1,'#f59e0b']]);
+rad('sunG',[[0,'#fff6cf',.95],[.4,'#ffd86b',.5],[1,'#ffd86b',0]]);
+rad('glowY',[[0,'#ffeaa6',.95],[.45,'#ffd45c',.45],[1,'#ffd45c',0]]);
+rad('glowW',[[0,'#ffffff',.9],[1,'#ffffff',0]]);
+const fl=(id,sd)=>{const f=E('filter',{id,x:'-50%',y:'-50%',width:'200%',height:'200%'},defs);E('feGaussianBlur',{stdDeviation:sd},f);return f};
+fl('soft',1.6);
+const sh=E('filter',{id:'sh',x:'-20%',y:'-20%',width:'140%',height:'150%'},defs);E('feDropShadow',{dx:0,dy:6,stdDeviation:8,'flood-color':'#0f172a','flood-opacity':.18},sh);
+const wc=E('clipPath',{id:'water'},defs);E('rect',{x:-3000,y:WY,width:8000,height:3000},wc);
+
+const WORLD=E('g');
+
+/* sky, sun, clouds, birds, hills */
+E('rect',{x:-2000,y:-300,width:6000,height:WY+300,fill:'url(#skyD)'},WORLD);
+const SKYN=E('rect',{x:-2000,y:-300,width:6000,height:WY+300,fill:'url(#skyN)',opacity:0},WORLD);
+const SUN=E('g',{},WORLD);E('circle',{r:130,fill:'url(#sunG)'},SUN);E('circle',{r:40,fill:'#ffe28a'},SUN);E('circle',{r:40,fill:'#fff3c4',opacity:.5,transform:'translate(-8 -8) scale(.55)'},SUN);
+function cloud(p,s){const g=E('g',{},p),c=E('g',{transform:`scale(${s})`},g);
+  for(const [x,y,r] of [[-50,6,26],[-18,-10,34],[22,-4,30],[52,8,22]])E('circle',{cx:x,cy:y,r,fill:'#ffffff'},c);
+  E('rect',{x:-74,y:6,width:148,height:24,rx:12,fill:'#ffffff'},c);
+  E('ellipse',{cx:0,cy:26,rx:70,ry:7,fill:'#dbeaf3',opacity:.8},c);return g}
+const CLOUDS=[[240,190,.9,6],[930,140,.75,4],[1370,250,1.05,5],[640,280,.55,7]].map(([x,y,s,v])=>({g:cloud(WORLD,s),x,y,v}));
+const BIRDS=[0,1,2].map(()=>E('path',{d:'',stroke:'#3b5068','stroke-width':2.4,fill:'none','stroke-linecap':'round','stroke-linejoin':'round'},WORLD));
+E('path',{d:'M-600 640 C-300 552 -40 596 150 600 C340 604 430 548 620 566 C810 584 930 532 1120 556 C1310 580 1420 540 1620 560 C1820 580 2000 566 2200 640 Z',fill:'url(#hillB)'},WORLD);
+E('path',{d:'M-600 640 C-380 604 -120 612 90 618 C300 624 470 594 660 604 C850 614 1010 588 1200 598 C1390 608 1560 590 1780 602 L2200 640 Z',fill:'url(#hillA)'},WORLD);
+
+/* the sea */
+E('rect',{x:-2000,y:WY,width:6000,height:1200,fill:'url(#seaD)'},WORLD);
+const SEAN=E('rect',{x:-2000,y:WY,width:6000,height:1200,fill:'url(#seaN)',opacity:0},WORLD);
+const SHIM=[...Array(34)].map(()=>({e:E('rect',{x:0,y:0,width:18+rnd()*46,height:2.2,rx:1.1,fill:'#ffffff',opacity:0},WORLD),x:-80+rnd()*1760,y:WY+10+Math.pow(rnd(),1.6)*240,ph:rnd()*6.28,sp:6+rnd()*10}));
+const REFL=E('g',{'clip-path':'url(#water)',opacity:.26,filter:'url(#soft)'},WORLD);
+const RIP=[0,1,2].map(()=>E('ellipse',{cx:CXI,cy:WY+3,rx:10,ry:3,fill:'none',stroke:'#ffffff','stroke-width':2.2,opacity:0},WORLD));
+
+/* ---------- islands and houses ---------- */
+function islandShape(g,hw){
+  E('path',{d:`M${-hw+8} 2 L${hw-8} 2 L${hw-22} 52 Q0 66 ${-hw+22} 52 Z`,fill:'url(#earth)'},g);
+  E('ellipse',{cx:-hw*.46,cy:30,rx:10,ry:6,fill:'#8f5d31',opacity:.55},g);E('ellipse',{cx:hw*.36,cy:38,rx:8,ry:5,fill:'#8f5d31',opacity:.55},g);
+  E('path',{d:`M${-hw} 9 C${-hw} 0 ${-hw+12} -1 ${-hw+30} -1 L${hw-30} -1 C${hw-12} -1 ${hw} 0 ${hw} 9 C${hw-30} 17 ${-hw+30} 17 ${-hw} 9 Z`,fill:'url(#grass)'},g);
+  E('path',{d:`M${-hw+28} 0 L${hw-28} 0`,stroke:'#d2f59c','stroke-width':2,'stroke-linecap':'round',opacity:.8},g);
+  for(let i=0;i<6;i++){const x=-hw+18+i*(2*hw-36)/5;E('path',{d:`M${x} 9 l3 -7 l2 6 l3 -5 l1 6`,stroke:'#3f9a45','stroke-width':1.6,fill:'none',opacity:.6},g)}
+  E('ellipse',{cx:0,cy:WY-G+3,rx:hw-18,ry:5,fill:'#ffffff',opacity:.5},g)}
+function windowEl(p,x,y,w,h){const g=E('g',{},p);
+  E('rect',{x:x-2,y:y-2,width:w+4,height:h+4,rx:3,fill:'#ffffff'},g);
+  E('rect',{x,y,width:w,height:h,rx:2,fill:'#3d5a80'},g);
+  const lit=E('rect',{x,y,width:w,height:h,rx:2,fill:'#ffe08a',opacity:0},g);
+  E('line',{x1:x+w/2,y1:y,x2:x+w/2,y2:y+h,stroke:'#ffffff','stroke-width':1.6},g);E('line',{x1:x,y1:y+h/2,x2:x+w,y2:y+h/2,stroke:'#ffffff','stroke-width':1.6},g);
+  return lit}
+function makeHouse(p,D){const h=E('g',{transform:`translate(${D.hx-D.x} 0)`},p);
+  const hg=E('ellipse',{cx:0,cy:-70,rx:92,ry:86,fill:'url(#glowY)',opacity:0},h);
+  E('ellipse',{cx:4,cy:1,rx:68,ry:6,fill:'#0f172a',opacity:.14},h);
+  const f2=E('g',{},h);
+  E('rect',{x:-52,y:-F1-F2,width:104,height:F2,fill:'url(#wall)'},f2);E('rect',{x:34,y:-F1-F2,width:18,height:F2,fill:'#e9cfa9',opacity:.55},f2);
+  const w2=[-36,-8,20].map(x=>windowEl(f2,x,-F1-F2+12,16,16));
+  E('rect',{x:-60,y:-F1,width:120,height:F1,fill:'url(#wall)'},h);E('rect',{x:40,y:-F1,width:20,height:F1,fill:'#e9cfa9',opacity:.55},h);
+  E('rect',{x:-60,y:-4,width:120,height:4,fill:'#d9b88f'},h);
+  const w1=[windowEl(h,-46,-48,22,20),windowEl(h,24,-48,22,20)];
+  E('rect',{x:-13,y:-38,width:26,height:38,rx:6,fill:'#8b5a2b'},h);E('rect',{x:-8,y:-32,width:16,height:12,rx:2,fill:'#a06a37'},h);E('circle',{cx:7,cy:-17,r:2,fill:'#fde68a'},h);
+  const door=E('rect',{x:-13,y:-38,width:26,height:38,rx:6,fill:'#ffe08a',opacity:0},h);
+  const roof=E('g',{},h);
+  E('rect',{x:30,y:-F1-RH+4,width:13,height:30,fill:'#9a6b4f'},roof);E('rect',{x:28,y:-F1-RH+1,width:17,height:5,fill:'#7c5039'},roof);
+  E('path',{d:`M-72 ${-F1+3} L0 ${-F1-RH} L72 ${-F1+3} Z`,fill:D.c},roof);
+  E('path',{d:`M0 ${-F1-RH} L72 ${-F1+3} L0 ${-F1+3} Z`,fill:D.d,opacity:.38},roof);
+  E('path',{d:`M-74 ${-F1+4} L0 ${-F1-RH-2} L74 ${-F1+4}`,stroke:D.d,'stroke-width':3,fill:'none','stroke-linejoin':'round'},roof);
+  const flag=E('g',{opacity:0},roof);E('line',{x1:0,y1:-F1-RH-2,x2:0,y2:-F1-RH-28,stroke:'#64748b','stroke-width':2},flag);
+  const cloth=E('path',{d:'',fill:D.c},flag);
+  const smoke=[0,1,2].map(()=>E('circle',{r:5,fill:'#f1f5f9',opacity:0},roof));
+  const fl2=E('g',{opacity:0},h);
+  for(const [x,c] of [[-54,'#f472b6'],[-38,'#facc15'],[44,'#f472b6'],[58,'#facc15']]){E('ellipse',{cx:x,cy:-4,rx:8,ry:6,fill:'#3f9a45'},fl2);E('circle',{cx:x-3,cy:-7,r:2.2,fill:c},fl2);E('circle',{cx:x+3,cy:-5,r:2.2,fill:c},fl2)}
+  return {h,hg,f2,w1,w2,roof,flag,cloth,smoke,fl2,door}}
+const ISL=E('g',{},WORLD);
+const ISLS=DEP.map((D,i)=>{const g=E('g',{id:'isl'+i,opacity:0},ISL);islandShape(g,HW);D.H=makeHouse(g,D);return g});
+/* the centre island: the Foundation Brain's tower and its square */
+const CEN=E('g',{id:'isl4',opacity:0},ISL);islandShape(CEN,HWC);
+function tree(p,x,s){const g=E('g',{transform:`translate(${x} 0) scale(${s})`},p);E('rect',{x:-3,y:-26,width:6,height:26,rx:2,fill:'#8b5a2b'},g);
+  const c=E('g',{},g);E('circle',{cx:0,cy:-38,r:17,fill:'#3f9a45'},c);E('circle',{cx:-9,cy:-30,r:12,fill:'#4fae4f'},c);E('circle',{cx:9,cy:-31,r:12,fill:'#5cbf55'},c);return c}
+const TREES=[tree(CEN,-78,1),tree(CEN,80,.9)];
+const TOW=E('g',{},CEN);
+E('ellipse',{cx:0,cy:1,rx:34,ry:5,fill:'#0f172a',opacity:.15},TOW);
+E('path',{d:'M-24 0 L-16 -120 L16 -120 L24 0 Z',fill:'url(#tower)'},TOW);
+const tc=E('clipPath',{id:'twc'},defs);E('path',{d:'M-24 0 L-16 -120 L16 -120 L24 0 Z'},tc);
+const stripes=E('g',{'clip-path':'url(#twc)'},TOW);for(const y of [-28,-66,-104])E('rect',{x:-30,y,width:60,height:13,fill:'#6366f1'},stripes);
+E('rect',{x:-6,y:-22,width:12,height:22,rx:5,fill:'#4338ca'},TOW);
+E('rect',{x:-23,y:-126,width:46,height:8,rx:2,fill:'#4338ca'},TOW);
+const GLASS=E('rect',{x:-14,y:-150,width:28,height:24,rx:4,fill:'#fde68a'},TOW);
+E('line',{x1:0,y1:-150,x2:0,y2:-126,stroke:'#4338ca','stroke-width':2},TOW);
+E('path',{d:'M-19 -150 L0 -168 L19 -150 Z',fill:'#4338ca'},TOW);E('circle',{cx:0,cy:-171,r:4,fill:'#4338ca'},TOW);
+const ORB=E('circle',{cx:0,cy:-138,r:7,fill:'#fff7d6',opacity:.9},TOW);
+
+/* reflections: mirrored copies of the islands */
+[0,1,2,3,4].forEach(i=>E('use',{href:'#isl'+i,transform:`translate(0 ${2*WY+6}) scale(1 -1)`},REFL));
+
+/* ---------- bridges ---------- */
+const BRIDGES=BR.map(b=>{const g=E('g',{},WORLD),n=Math.round((b.b-b.a)/8.6),span=b.b-b.a;
+  const yAt=u=>G+2-b.h*Math.sin(Math.PI*u),slope=u=>-b.h*Math.PI/span*Math.cos(Math.PI*u);
+  let d='';for(let i=0;i<=24;i++){const u=i/24;d+=(i?'L':'M')+f1(b.a+u*span)+' '+f1(yAt(u)-16)}
+  const rail=E('path',{d,stroke:'#7a4a1f','stroke-width':3,fill:'none','stroke-linecap':'round',opacity:0},g);
+  let dd='';for(let i=0;i<=24;i++){const u=i/24;dd+=(i?'L':'M')+f1(b.a+u*span)+' '+f1(yAt(u)+3)}
+  const deck=E('path',{d:dd,stroke:'#6b3f17','stroke-width':6,fill:'none','stroke-linecap':'round',opacity:0},g);
+  const posts=[0,.25,.5,.75,1].map(u=>{const x=b.a+u*span,y=yAt(u);return E('line',{x1:x,y1:y,x2:x,y2:y-16,stroke:'#7a4a1f','stroke-width':3,'stroke-linecap':'round',opacity:0},g)});
+  const planks=[];for(let i=0;i<n;i++){const u=(i+.5)/n,x=b.a+u*span,y=yAt(u),r=Math.atan(slope(u))*180/Math.PI;
+    planks.push({e:E('rect',{x:-4.2,y:-3,width:8.4,height:6,rx:1.2,fill:i%2?'#b77634':'#cf9149',opacity:0},g),x,y,r,u})}
+  const lan=[0,.5,1].map(u=>{const x=b.a+u*span,y=yAt(u)-19;const l=E('g',{opacity:0},g);E('circle',{cx:x,cy:y,r:4.2,fill:'#ffe08a',stroke:'#7a4a1f','stroke-width':1.5},l);return {l,x,y}});
+  return {b,g,rail,deck,posts,planks,lan,span}});
+
+/* ---------- characters and parcels ---------- */
+function makeBot(parent){
+  const root=E('g',{opacity:0},parent);
+  E('ellipse',{cx:0,cy:0,rx:15,ry:3.5,fill:'#0f172a',opacity:.18},root);
+  const legL=E('g',{},root);E('rect',{x:-11,y:-15,width:6,height:11,rx:2,fill:'#b85c40'},legL);E('ellipse',{cx:-8,cy:-3.5,rx:7,ry:3.6,fill:'#8f4330'},legL);
+  const legR=E('g',{},root);E('rect',{x:5,y:-15,width:6,height:11,rx:2,fill:'#b85c40'},legR);E('ellipse',{cx:8,cy:-3.5,rx:7,ry:3.6,fill:'#8f4330'},legR);
+  const up=E('g',{},root);
+  const armL=E('g',{},up);E('line',{x1:-16,y1:-30,x2:-25,y2:-19,stroke:'#b85c40','stroke-width':5,'stroke-linecap':'round'},armL);E('circle',{cx:-26,cy:-17,r:4,fill:'#e39072'},armL);
+  const armR=E('g',{},up);E('line',{x1:16,y1:-30,x2:25,y2:-19,stroke:'#b85c40','stroke-width':5,'stroke-linecap':'round'},armR);E('circle',{cx:26,cy:-17,r:4,fill:'#e39072'},armR);
+  E('rect',{x:-16,y:-38,width:32,height:26,rx:8,fill:'#c96a4c'},up);E('circle',{cx:0,cy:-25,r:3.6,fill:'#fde68a'},up);
+  const head=E('g',{},up);
+  E('line',{x1:0,y1:-72,x2:0,y2:-82,stroke:'#c2603f','stroke-width':2.6,'stroke-linecap':'round'},head);
+  const ant=E('circle',{cx:0,cy:-85,r:4.2,fill:'#fbbf24'},head);
+  E('circle',{cx:-24,cy:-55,r:3.4,fill:'#c2603f'},head);E('circle',{cx:24,cy:-55,r:3.4,fill:'#c2603f'},head);
+  E('rect',{x:-23,y:-73,width:46,height:36,rx:12,fill:'#e07a5f'},head);E('rect',{x:-17,y:-67,width:34,height:23,rx:8,fill:'#2b1d18'},head);
+  const eyes=E('g',{},head);E('ellipse',{cx:-7,cy:-57,rx:3.3,ry:4.3,fill:'#ffe8b0'},eyes);E('ellipse',{cx:7,cy:-57,rx:3.3,ry:4.3,fill:'#ffe8b0'},eyes);
+  const hap=E('path',{d:'M-10.5 -55 Q-7 -61 -3.5 -55 M3.5 -55 Q7 -61 10.5 -55',stroke:'#ffe8b0','stroke-width':2.2,fill:'none','stroke-linecap':'round',opacity:0},head);
+  const mouth=E('path',{d:'',stroke:'#ffe8b0','stroke-width':1.8,fill:'none','stroke-linecap':'round'},head);
+  const sweat=E('path',{d:'M28 -72 C31 -67 32 -64 28 -61 C24 -64 25 -67 28 -72 Z',fill:'#7dd3fc',opacity:0},head);
+  return {root,legL,legR,up,armL,armR,head,eyes,hap,mouth,ant,sweat}}
+function setBot(B,o){
+  A(B.root,{transform:tr(o.x,o.y,o.s||1),opacity:(o.op==null?1:clamp(o.op,0,1)).toFixed(2)});
+  let bob=o.bob||0,lL=0,lR=0;if(o.walk!=null){const s=Math.sin(o.walk);lL=-3.2*Math.max(0,s);lR=-3.2*Math.max(0,-s);bob-=Math.abs(s)*1.6}
+  A(B.legL,{transform:`translate(0 ${lL.toFixed(2)})`});A(B.legR,{transform:`translate(0 ${lR.toFixed(2)})`});
+  A(B.up,{transform:`translate(0 ${bob.toFixed(2)})`});A(B.head,{transform:`rotate(${(o.tilt||0).toFixed(1)} 0 -38)`});
+  A(B.armL,{transform:`rotate(${(o.armL||0).toFixed(1)} -16 -30)`});A(B.armR,{transform:`rotate(${(o.armR||0).toFixed(1)} 16 -30)`});
+  A(B.eyes,{opacity:o.happy?0:1,transform:`translate(${(o.lx||0).toFixed(1)} ${((o.ly||0)-57).toFixed(1)}) scale(1 ${o.blink?.15:o.oops?.6:1}) translate(0 57)`});
+  A(B.hap,{opacity:o.happy?1:0});A(B.sweat,{opacity:o.oops?1:0});
+  A(B.mouth,{d:o.happy?'M-6.5 -51 Q0 -45 6.5 -51':o.oops?'M-4.5 -48 Q0 -51.5 4.5 -48':'M-4.5 -50 Q0 -47 4.5 -50'});
+  A(B.ant,{fill:o.antOn?'#fde68a':'#fbbf24',r:o.antOn?5:4.2})}
+function parcel(p,grad,label){const g=E('g',{opacity:0},p);
+  E('circle',{r:18,fill:'url(#glowY)',opacity:.75},g);
+  E('rect',{x:-8,y:-8,width:16,height:16,rx:4,fill:`url(#${grad})`,stroke:'#ffffff','stroke-width':1.6},g);
+  E('path',{d:'M-8 -2 L8 -2 M0 -8 L0 8',stroke:'#ffffff','stroke-width':1.4,opacity:.8},g);
+  if(label){const w=label.length*6.6+16;E('rect',{x:-w/2,y:-34,width:w,height:17,rx:8.5,fill:'#ffffff',opacity:.95},g);
+    E('text',{x:0,y:-21.5,'text-anchor':'middle',style:'font-size:11px;font-weight:800;fill:#334155'},g,label)}
+  return g}
+const BOTS=DEP.map(()=>makeBot(WORLD));
+const WALK2=[makeBot(WORLD),makeBot(WORLD)];
+const WCARRY=WALK2.map(()=>parcel(WORLD,'cubeG'));
+const P_STEP2=[parcel(WORLD,'cube1','a task'),parcel(WORLD,'cube2','a rule'),parcel(WORLD,'cube3','a lesson')];
+const P_OTH=[1,2,3].map(i=>[parcel(WORLD,['cube1','cube2','cube3'][i-1]),parcel(WORLD,['cube3','cube1','cube2'][i-1])]);
+const P_ANS=parcel(WORLD,'cube3');
+const ORBG=E('g',{opacity:0},WORLD);E('circle',{r:22,fill:'url(#glowY)'},ORBG);E('circle',{r:7,fill:'#fff7d6'},ORBG);
+
+/* ---------- dusk: everything darkens, the lights stay bright ---------- */
+const DUSK=E('rect',{x:-2000,y:-400,width:6000,height:2000,fill:'#2b2470',opacity:0,style:'mix-blend-mode:multiply'},WORLD);
+const LIGHTS=E('g',{},WORLD);
+const STARS=[...Array(46)].map(()=>({e:E('circle',{cx:-60+rnd()*1720,cy:-40+Math.pow(rnd(),1.4)*470,r:.8+rnd()*1.5,fill:'#ffffff',opacity:0},LIGHTS),ph:rnd()*6.28}));
+const MOON=E('g',{opacity:0,transform:'translate(300 150)'},LIGHTS);E('circle',{r:60,fill:'url(#glowW)',opacity:.35},MOON);E('circle',{r:24,fill:'#fff9e6'},MOON);
+const HALOS=[];DEP.forEach(D=>{for(const [x,y,r] of [[-35,-38,22],[35,-38,22],[-28,-F1-F2+20,18],[0,-F1-F2+20,18],[28,-F1-F2+20,18]])
+  HALOS.push({e:E('circle',{cx:D.hx+x,cy:G+y,r,fill:'url(#glowY)',opacity:0},LIGHTS),ph:D.hx*.01+x})});
+const LHALO=BRIDGES.flatMap(B=>B.lan.map(L=>E('circle',{cx:L.x,cy:L.y,r:16,fill:'url(#glowY)',opacity:0},LIGHTS)));
+const BEAMS=E('g',{opacity:0,transform:`translate(${CXI} ${G-138})`},LIGHTS);
+const BEAM=[0,1].map(()=>E('path',{d:'M0 0 L560 -42 L560 42 Z',fill:'url(#beamG)'},BEAMS));
+const TGLOW=E('circle',{cx:CXI,cy:G-138,r:70,fill:'url(#glowY)',opacity:0},LIGHTS);
+
+/* ---------- words in the world ---------- */
+const LABELS=DEP.map(D=>{const g=E('g',{opacity:0},WORLD),w=D.n.length*9.4+46;
+  E('rect',{x:D.x-w/2,y:WY+40,width:w,height:30,rx:15,fill:'#ffffff',opacity:.94,filter:'url(#sh)'},g);
+  E('circle',{cx:D.x-w/2+17,cy:WY+55,r:6,fill:D.c},g);
+  E('text',{x:D.x-w/2+30,y:WY+61,style:'font-size:16px;font-weight:800;fill:#1e293b'},g,D.n);return g});
+const BANNER=E('g',{opacity:0},WORLD);
+E('rect',{x:-104,y:-21,width:208,height:42,rx:21,fill:'#4338ca',filter:'url(#sh)'},BANNER);
+E('text',{x:0,y:7,'text-anchor':'middle',style:'font-size:19px;font-weight:800;fill:#ffffff'},BANNER,'Foundation Brain');
+function bubble(p,text){const g=E('g',{opacity:0},p),w=text.length*8.2+30;
+  E('rect',{x:-w/2,y:-26,width:w,height:34,rx:17,fill:'#ffffff',filter:'url(#sh)'},g);
+  E('path',{d:'M-7 7 L0 17 L7 7 Z',fill:'#ffffff'},g);
+  E('text',{x:0,y:-4,'text-anchor':'middle',style:'font-size:15px;font-weight:700;fill:#1e293b'},g,text);return g}
+const ASK1=bubble(WORLD,'School visit numbers?'),ASK2=bubble(WORLD,'School visit numbers?');
+const ANS=E('g',{opacity:0},WORLD);
+E('rect',{x:-96,y:-17,width:192,height:34,rx:17,fill:'#ffffff',stroke:'#86efac','stroke-width':2,filter:'url(#sh)'},ANS);
+E('circle',{cx:-76,cy:0,r:10,fill:'#10b981'},ANS);E('path',{d:'M-81 0 L-77 4 L-71 -3',stroke:'#fff','stroke-width':2.6,fill:'none','stroke-linecap':'round','stroke-linejoin':'round'},ANS);
+E('text',{x:-60,y:5,style:'font-size:14.5px;font-weight:800;fill:#1e293b'},ANS,'School visit summary');
+
+/* ---------- the words on screen (they do not move with the camera) ---------- */
+const HUD=E('g');
+const PLATE=E('rect',{x:0,y:22,width:10,height:136,rx:24,fill:'#ffffff',opacity:.88,filter:'url(#sh)'},HUD);
+const SEC=E('text',{x:800,y:52,'text-anchor':'middle',class:'sec',opacity:0},HUD,'');
+const HLS=HLT.map(s=>E('text',{x:800,y:98,'text-anchor':'middle',class:'hl',opacity:0},HUD,s));
+const SUBS=SUBT.map(s=>E('text',{x:800,y:136,'text-anchor':'middle',class:'sub',opacity:0},HUD,s));
+const PW=HLT.map((_,i)=>Math.max(HLS[i].getComputedTextLength(),SUBS[i].getComputedTextLength())+96);
+E('rect',{x:800-STEPS.length*10-14,y:858,width:STEPS.length*20+28,height:28,rx:14,fill:'#ffffff',opacity:.8},HUD);
+const DOTS=STEPS.map((_,i)=>E('circle',{cx:800+(i-(STEPS.length-1)/2)*20,cy:872,r:4.5,fill:'#cbd5e1'},HUD));
+
+/* ---------- timings ---------- */
+const S2=[6.2,8.2,10.2];                         /* your chief of staff's three trips (task, rule, lesson) */
+const SO=[0,1,2].map(i=>[16.2+i*.25,18.1+i*.25]); /* the other three chiefs of staff, two trips each */
+const DLV=[S2.map(s=>s+1.4),...SO.map(a=>a.map(s=>s+1.4))];
+const CAM=[[0,[800,505,1.12]],[4.6,[800,505,1.12]],[6.0,[205,540,2.15]],[14.6,[205,540,2.15]],[16.0,[800,505,1.12]],
+  [26.6,[800,505,1.12]],[28.0,[800,530,1.2]],[33.2,[800,530,1.2]],[34.8,[800,505,1.12]]];
+const trip=(t,s,home,door)=>{const u1=seg(t,s+.3,s+1.1),u2=seg(t,s+1.45,s+2.0);
+  return {x:t<s+1.1?lerp(home,door,eio(u1)):lerp(door,home,eio(u2)),walking:(t>s+.3&&t<s+1.1)||(t>s+1.45&&t<s+2.0)}};
+function houseG(i,T){const d=DLV[i];return d.reduce((a,t)=>a+eo(seg(T,t,t+.7))/d.length,0)}
+
+let stepNow=0;
+function render(T,I){
+  /* camera */
+  const [cx,cy,z]=kf(T,CAM);A(WORLD,{transform:`translate(800 450) scale(${z.toFixed(4)}) translate(${f1(-cx)} ${f1(-cy)})`});
+  const dk=eio(seg(T,45.2,47.6));
+
+  /* sky, sun, clouds, birds, sea */
+  op(SKYN,dk);op(SEAN,dk);op(DUSK,.6*dk);
+  A(SUN,{transform:tr(1320,150+430*dk,1),opacity:clamp(1-dk*1.1,0,1).toFixed(2)});
+  CLOUDS.forEach(c=>A(c.g,{transform:tr(((c.x+I*c.v+200)%2000)-200,c.y,1),opacity:(1-.75*dk).toFixed(2)}));
+  BIRDS.forEach((b,i)=>{const x=((I*28+i*230)%2100)-250,y=150+i*38+Math.sin(I*.8+i)*12,w=Math.sin(I*7+i*2)*5;
+    A(b,{d:`M${f1(x-9)} ${f1(y+w)} Q${f1(x-4)} ${f1(y-2)} ${f1(x)} ${f1(y+2)} Q${f1(x+4)} ${f1(y-2)} ${f1(x+9)} ${f1(y+w)}`,opacity:(.8*(1-dk)).toFixed(2)})});
+  SHIM.forEach(s=>{const x=s.x+Math.sin(I*.5+s.ph)*s.sp;A(s.e,{x:f1(x),y:f1(s.y),opacity:((.28+.22*Math.sin(I*1.7+s.ph))*(1-.5*dk)).toFixed(2)})});
+
+  /* islands rise; houses grow */
+  ISLS.forEach((g,i)=>{const a=.4+i*.35,u=seg(T,a,a+.8);A(g,{transform:tr(DEP[i].x,G+40*(1-eo(u))),opacity:seg(T,a,a+.4).toFixed(2)})});
+  DEP.forEach((D,i)=>{const H=D.H,g=houseG(i,T),s2=eo(seg(g,.45,.95));
+    const hp=back(seg(T,.7+i*.35,1.3+i*.35));A(H.h,{transform:`translate(${D.hx-D.x} 0) scale(${Math.max(.001,hp).toFixed(3)})`});
+    A(H.f2,{transform:`translate(0 ${-F1}) scale(1 ${Math.max(.001,s2).toFixed(3)}) translate(0 ${F1})`});
+    A(H.roof,{transform:`translate(0 ${(-F2*s2).toFixed(1)})`});
+    op(H.w1[0],seg(g,.25,.4));op(H.w1[1],seg(g,.55,.7));H.w2.forEach((w,j)=>op(w,seg(g,.9+j*.03,.97+j*.01)));
+    op(H.flag,seg(g,.88,1));A(H.cloth,{d:`M0 ${-F1-RH-27} Q8 ${f1(-F1-RH-29+Math.sin(I*5+i)*2)} 18 ${-F1-RH-24} L18 ${-F1-RH-13} Q8 ${f1(-F1-RH-16+Math.sin(I*5+i+1)*2)} 0 ${-F1-RH-14} Z`});
+    H.smoke.forEach((s,j)=>{const u=((I*.35+j/3+i*.17)%1);A(s,{cx:f1(37+u*10+Math.sin(u*6)*3),cy:f1(-F1-RH-2-u*34),r:f1(4+u*6),opacity:(seg(g,.8,1)*(1-u)*.85).toFixed(2)})});
+    op(H.fl2,seg(g,.7,.9));
+    let glo=0;for(const t of DLV[i])glo=Math.max(glo,pulse(T,t-.05,t+.75));
+    glo=Math.max(glo,i===0?pulse(T,40.3,41.3):0,i===2?pulse(T,44.1,45.0):0,i===0&&T>=22.6&&T<26.0?seg(T,22.6,23.2)*(.45+.3*Math.sin(I*3)):0,pulse(T,33.0+i*.45,33.7+i*.45));
+    op(H.hg,glo*.9);op(H.door,Math.max(...DLV[i].map(t=>pulse(T,t-.15,t+.35)),i===0?pulse(T,40.4,41.0):0,i===2?pulse(T,44.1,44.6):0));
+    op(LABELS[i],seg(T,1.2+i*.35,1.6+i*.35))});
+
+  /* the centre island rises with the bridges */
+  {const u=seg(T,26.4,27.8);A(CEN,{transform:tr(CXI,G+70*(1-eo(u))),opacity:seg(T,26.4,26.9).toFixed(2)});
+    A(TOW,{transform:`scale(${Math.max(.001,back(seg(T,27.6,28.3))).toFixed(3)})`});
+    TREES.forEach((c,j)=>A(c,{transform:`rotate(${(Math.sin(I*1.3+j)*2).toFixed(2)} 0 -20)`}));
+    RIP.forEach((r,j)=>{const v=seg(T,26.4+j*.35,28.0+j*.35);A(r,{rx:f1(40+190*v),ry:f1(4+14*v),opacity:(v>0&&v<1?(1-v)*.8:0).toFixed(2)})});
+    op(ORB,.6+.4*Math.max(pulse(T,33.4,34.4),dk));A(GLASS,{fill:dk>.3||T>33.4?'#fff1b8':'#fde68a'})}
+  BRIDGES.forEach(B=>{const [a,b]=B.b.t,u=seg(T,a,b);
+    B.planks.forEach(p=>{const v=seg(u,p.u*.85,p.u*.85+.15);A(p.e,{transform:`translate(${f1(p.x)} ${f1(p.y-14*(1-eo(v)))}) rotate(${p.r.toFixed(1)})`,opacity:v.toFixed(2)})});
+    op(B.deck,seg(u,.05,.3));op(B.rail,seg(u,.6,1));B.posts.forEach((e,j)=>op(e,seg(u,j*.2,j*.2+.2)));
+    B.lan.forEach((L,j)=>op(L.l,seg(T,b+.1+j*.12,b+.4+j*.12)))});
+  A(BANNER,{transform:tr(CXI,G-206,Math.max(.001,back(seg(T,33.6,34.2)))),opacity:seg(T,33.6,33.9).toFixed(2)});
+  {const u=seg(T,32.8,34.8);if(u>0&&u<1){const x=lerp(190,1410,eio(u));A(ORBG,{transform:tr(x,walkY(x)-26,1),opacity:pulse(T,32.8,34.8).toFixed(2)})}else op(ORBG,0)}
+
+  /* the chiefs of staff */
+  DEP.forEach((D,i)=>{const B=BOTS[i];
+    const appear=i===0?seg(T,5.6,6.1):seg(T,15.6+(i-1)*.15,16.1+(i-1)*.15);
+    const o={x:D.home,y:G,s:.52,op:appear,blink:((I+i*.7)%3.4)<.13,antOn:Math.sin(I*4+i)>.6,bob:Math.sin(I*3+i)*1};
+    const trips=i===0?S2:SO[i-1],ps=i===0?P_STEP2:P_OTH[i-1];
+    trips.forEach((s,k)=>{const P=ps[k];
+      if(T>=s&&T<s+2.0){const r=trip(T,s,D.home,D.door);o.x=r.x;if(r.walking)o.walk=r.x*.32;
+        if(T<s+1.1){o.armL=-150;o.armR=150;A(P,{transform:tr(o.x,G-56,Math.max(.001,back(seg(T,s,s+.3)))),opacity:1})}
+        else if(T<s+1.45){const v=eio(seg(T,s+1.1,s+1.45));A(P,{transform:tr(lerp(o.x,D.hx,v),lerp(G-56,G-22,v),1-.7*v),opacity:(1-v).toFixed(2)})}
+        else op(P,0);
+        if(T>=s+1.45&&T<s+2.0)o.happy=true}
+      else op(P,0)});
+    if(i===0&&T>=12.2&&T<14.5){o.happy=true;o.armR=-125-Math.sin(T*12)*16}
+    if(T>=19.8&&T<21.0)o.happy=true;
+    if(i===2){ /* Fundraising: stuck, then walks across and back */
+      if(T>=21.3&&T<26.7){const u=seg(T,21.3,22.1),w=seg(T,26.0,26.7);o.x=lerp(D.home,D.x-90,eio(u))+lerp(0,D.home-(D.x-90),eio(w));
+        if((T>21.3&&T<22.1)||(T>26.0&&T<26.7))o.walk=o.x*.32;if(T>=22.1&&T<26.0){o.oops=true;o.lx=-3;o.tilt=-6+Math.sin(I*2)*2}}
+      if(T>=37.4&&T<44.2){const dx=DEP[0].door+10;
+        o.x=T<40.4?lerp(D.home,dx,eio(seg(T,37.4,40.4))):T<41.2?dx:lerp(dx,D.home,eio(seg(T,41.2,44.2)));
+        o.y=walkY(o.x);if(T<40.4||T>=41.2)o.walk=o.x*.32;if(T>=41.0){o.armL=-150;o.armR=150}if(T>=40.4&&T<41.2)o.happy=true}
+      if(T>=44.2&&T<45.0)o.happy=true}
+    if(T>=32.4&&T<35.2){o.happy=true;const u=pulse(T,32.6,34.2);o.armL=140*u;o.armR=-140*u}
+    if(T>=47.0)o.happy=true;
+    setBot(B,o);
+    if(i===2){ /* the answer parcel rides home with Fundraising's chief of staff */
+      if(T>=40.6&&T<44.6){let x=o.x,y=o.y-56,s=1,a=1;
+        if(T<41.0){const v=eio(seg(T,40.6,41.0));x=lerp(DEP[0].hx,o.x,v);y=lerp(G-22,o.y-56,v);s=.4+.6*v}
+        if(T>=44.2){const v=eio(seg(T,44.2,44.6));x=lerp(o.x,D.hx,v);y=lerp(o.y-56,G-22,v);s=1-.7*v;a=1-v}
+        A(P_ANS,{transform:tr(x,y,s),opacity:a.toFixed(2)})}else op(P_ANS,0)}});
+  A(ASK1,{transform:tr(DEP[2].x-90,G-72,1),opacity:(seg(T,22.2,22.6)*(1-seg(T,26.0,26.4))).toFixed(2)});
+  A(ASK2,{transform:tr(DEP[2].home,G-72,1),opacity:(seg(T,36.3,36.7)*(1-seg(T,37.3,37.6))).toFixed(2)});
+  A(ANS,{transform:tr(DEP[2].hx,G-200,Math.max(.001,back(seg(T,44.4,44.9)))),opacity:(seg(T,44.4,44.6)*(1-seg(T,45.2,45.6))).toFixed(2)});
+
+  /* dusk: lights, walkers, beams, stars */
+  HALOS.forEach(h=>op(h.e,dk*(.75+.15*Math.sin(I*2.3+h.ph))));
+  LHALO.forEach((h,j)=>op(h,dk*(.8+.2*Math.sin(I*6+j))));
+  op(BEAMS,dk*.95);BEAM.forEach((b,j)=>{const th=I*.9+j*Math.PI,c=Math.cos(th),f=Math.sin(th);A(b,{transform:`scale(${c.toFixed(3)} 1)`,opacity:(.25+.6*Math.max(0,f)).toFixed(2)})});op(TGLOW,Math.max(dk,pulse(T,33.4,34.6)));
+  STARS.forEach(s=>op(s.e,dk*(.55+.45*Math.sin(I*2+s.ph))));
+  op(MOON,dk);
+  WALK2.forEach((B,j)=>{const span=j?[930,1300]:[300,670],u=(Math.sin(I*.45+j*2)+1)/2,x=lerp(span[0],span[1],u);
+    const a=seg(T,46.4,47.2);setBot(B,{x,y:walkY(x),s:.46,op:a,walk:x*.32,happy:true,antOn:true});
+    A(WCARRY[j],{transform:tr(x,walkY(x)-50,.8),opacity:a.toFixed(2)})});
+
+  /* the words on screen */
+  HLS.forEach((e,i)=>{const [a,b]=STEPS[i];op(e,seg(T,a+.3,a+.75)*(i<HLS.length-1?1-seg(T,b,b+.3):1))});
+  SUBS.forEach((e,i)=>{const [a,b]=STEPS[i];op(e,seg(T,a+.8,a+1.3)*(i<SUBS.length-1?1-seg(T,b,b+.3):1))});
+  const w=PW[stepNow];A(PLATE,{x:f1(800-w/2),width:f1(w)});
+  const sc=SECTIONS.find(([a,b])=>stepNow>=a&&stepNow<b);if((sc?sc[2]:'')!==SEC.textContent)SEC.textContent=sc?sc[2]:'';op(SEC,sc?.95:0);
+  DOTS.forEach((d,i)=>A(d,{fill:i===stepNow?'#1e293b':i<stepNow?'#94a3b8':'#cbd5e1',r:i===stepNow?6:4.5}));
+}
+
+/* ---------- you move through the steps ---------- */
+let k=0,T=0,T0=0,w0=performance.now(),lock=0;
+const hint=document.getElementById('hint');
+const curT=()=>Math.min(STEPS[k][1],T0+(performance.now()-w0)/1000);
+function setT(t){T0=t;w0=performance.now();T=t}
+function frame(now){T=curT();stepNow=k;render(T,now/1000);requestAnimationFrame(frame)}
+function next(){T=curT();if(T<STEPS[k][1]-.05){setT(STEPS[k][1]);return}if(k<STEPS.length-1){k++;setT(STEPS[k][0])}}
+function prev(){if(k>0){k--;setT(STEPS[k][0])}else setT(0)}
+function restart(){k=0;setT(0)}
+const q=new URLSearchParams(location.search);
+if(q.has('t')||q.has('step')){hint.style.display='none';
+  if(q.has('step')){k=clamp((parseInt(q.get('step'))||1)-1,0,STEPS.length-1);T=STEPS[k][1]}
+  else{T=parseFloat(q.get('t'))||0;k=Math.max(0,STEPS.findIndex(([a,b])=>T>=a&&T<b));if(T>=STEPS[STEPS.length-1][0])k=STEPS.length-1}
+  stepNow=k;render(T,parseFloat(q.get('i'))||12.3)}
+else{requestAnimationFrame(frame);setTimeout(()=>{hint.style.opacity=0},6000)}
+addEventListener('keydown',e=>{
+  if(['ArrowRight','ArrowDown','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();next()}
+  else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].includes(e.key)){e.preventDefault();prev()}
+  else if(e.key==='r'||e.key==='R'||e.key==='Home')restart();
+  else if(e.key==='f'||e.key==='F'){if(!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{});else document.exitFullscreen()}});
+addEventListener('click',next);
+addEventListener('wheel',e=>{e.preventDefault();const now=performance.now();if(now<lock||Math.abs(e.deltaY)<8)return;lock=now+900;(e.deltaY>0?next:prev)()},{passive:false});
+})();
+</script>
+<script>addEventListener('keydown',function(e){if(e.key==='Escape'&&!document.fullscreenElement){location.href='./'}});</script>
+</body>
+</html>

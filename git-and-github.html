@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Git and GitHub</title>
+
+<style>
+:root{--ink:#1e293b;--muted:#64748b}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#f4f1ea;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;user-select:none}
+#s{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+.hl{font-size:42px;font-weight:800;fill:var(--ink);letter-spacing:-.01em}
+.sub{font-size:23px;fill:var(--muted)}
+.sec{font-size:15px;font-weight:800;letter-spacing:.16em;fill:#b45309}
+#hint{position:fixed;right:18px;bottom:12px;font:13px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#94a3b8;transition:opacity .8s}
+</style>
+</head>
+<body>
+<svg id="s" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Git keeps the history of your folder; GitHub keeps a copy online"></svg>
+<div id="hint">Click or → for the next step · ← back · F full screen · Esc: all visuals</div>
+<script>
+(function(){
+const NS='http://www.w3.org/2000/svg',S=document.getElementById('s');
+function E(tag,a,p,txt){const e=document.createElementNS(NS,tag);if(a)for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;(p||S).appendChild(e);return e}
+function A(e,a){for(const k in a)e.setAttribute(k,a[k])}
+const clamp=(x,a,b)=>x<a?a:x>b?b:x,lerp=(a,b,u)=>a+(b-a)*u,seg=(t,a,b)=>clamp((t-a)/(b-a),0,1);
+const eio=u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2,eo=u=>1-Math.pow(1-u,3);
+const back=u=>{if(u<=0)return 0;const c1=1.9,c3=c1+1;return 1+c3*Math.pow(u-1,3)+c1*Math.pow(u-1,2)};
+const pulse=(t,a,b)=>(t<a||t>b)?0:Math.sin(Math.PI*(t-a)/(b-a));
+const blink=(t,per,off)=>((t+off)%per)<.13;
+const win=(t,a,b,f)=>Math.min(seg(t,a,a+f),1-seg(t,b-f,b));
+function kf(t,K){if(t<=K[0][0])return K[0][1].slice();
+  for(let i=1;i<K.length;i++)if(t<=K[i][0]){const [a,va]=K[i-1],[b,vb]=K[i],u=eio(seg(t,a,b));return va.map((v,j)=>lerp(v,vb[j],u))}
+  return K[K.length-1][1].slice()}
+function fly(t,a,b,f,to,h){const u=seg(t,a,b),e=eio(u);return [lerp(f[0],to[0],e),lerp(f[1],to[1],e)-h*Math.sin(Math.PI*u),lerp(f[2],to[2],e)]}
+const tr=(x,y,s,r)=>`translate(${x.toFixed(1)} ${y.toFixed(1)})`+(r?` rotate(${r.toFixed(2)})`:'')+` scale(${Math.max(0,s).toFixed(3)})`;
+
+/* The steps: [start, end] on one timeline. Each step plays from start to end, then waits for you. */
+const STEPS=[[0,2.2],[2.2,7.6],[7.6,13.4],[13.4,16.6],[16.6,20.4],[20.4,23.6],[23.6,28.0],[28.0,31.4],[31.4,33.6]];
+const SECTIONS=[[0,5,'GIT · VERSION CONTROL'],[5,8,'GITHUB']];
+
+/* ---------- defs ---------- */
+const defs=E('defs');
+const pat=E('pattern',{id:'dots',width:26,height:26,patternUnits:'userSpaceOnUse'},defs);E('circle',{cx:2,cy:2,r:1.3,fill:'#e0dacd'},pat);
+const sh=E('filter',{id:'sh',x:'-20%',y:'-20%',width:'140%',height:'150%'},defs);E('feDropShadow',{dx:0,dy:10,stdDeviation:16,'flood-color':'#1e293b','flood-opacity':.14},sh);
+const sh2=E('filter',{id:'sh2',x:'-20%',y:'-30%',width:'140%',height:'170%'},defs);E('feDropShadow',{dx:0,dy:5,stdDeviation:7,'flood-color':'#1e293b','flood-opacity':.16},sh2);
+const gl=E('filter',{id:'glow',x:'-60%',y:'-60%',width:'220%',height:'220%'},defs);
+E('feGaussianBlur',{stdDeviation:'5',result:'b'},gl);const gm=E('feMerge',{},gl);E('feMergeNode',{in:'b'},gm);E('feMergeNode',{in:'SourceGraphic'},gm);
+const wg=E('linearGradient',{id:'wall',x1:0,y1:0,x2:1,y2:1},defs);E('stop',{offset:0,'stop-color':'#c7d2fe'},wg);E('stop',{offset:1,'stop-color':'#fbcfe8'},wg);
+
+E('rect',{x:0,y:0,width:1600,height:900,fill:'url(#dots)'});
+const ALL=E('g');
+
+/* ---------- pieces shared with the chief of staff animation ---------- */
+function folderIco(p,x,y,c,d,s){const g=E('g',{transform:`translate(${x} ${y}) scale(${s||1})`},p);
+  E('path',{d:'M-11 8 L-11 -8 Q-11 -10 -9 -10 L-4 -10 L-1 -7 L9 -7 Q11 -7 11 -5 L11 8 Q11 10 9 10 L-9 10 Q-11 10 -11 8 Z',fill:d},g);
+  E('rect',{x:-11,y:-4,width:22,height:14,rx:2,fill:c},g);return g}
+function makeBot(parent){
+  const root=E('g',{},parent);
+  const legL=E('g',{},root);E('rect',{x:-11,y:-15,width:6,height:11,rx:2,fill:'#b85c40'},legL);E('ellipse',{cx:-8,cy:-3.5,rx:7,ry:3.6,fill:'#8f4330'},legL);
+  const legR=E('g',{},root);E('rect',{x:5,y:-15,width:6,height:11,rx:2,fill:'#b85c40'},legR);E('ellipse',{cx:8,cy:-3.5,rx:7,ry:3.6,fill:'#8f4330'},legR);
+  const up=E('g',{},root);
+  const armL=E('g',{},up);E('line',{x1:-16,y1:-30,x2:-25,y2:-19,stroke:'#b85c40','stroke-width':5,'stroke-linecap':'round'},armL);E('circle',{cx:-26,cy:-17,r:4,fill:'#e39072'},armL);
+  const armR=E('g',{},up);E('line',{x1:16,y1:-30,x2:25,y2:-19,stroke:'#b85c40','stroke-width':5,'stroke-linecap':'round'},armR);E('circle',{cx:26,cy:-17,r:4,fill:'#e39072'},armR);
+  E('rect',{x:-16,y:-38,width:32,height:26,rx:8,fill:'#c96a4c'},up);
+  E('circle',{cx:0,cy:-25,r:3.6,fill:'#fde68a'},up);
+  const head=E('g',{},up);
+  E('line',{x1:0,y1:-72,x2:0,y2:-82,stroke:'#c2603f','stroke-width':2.6,'stroke-linecap':'round'},head);
+  const ant=E('circle',{cx:0,cy:-85,r:4.2,fill:'#fbbf24'},head);
+  E('circle',{cx:-24,cy:-55,r:3.4,fill:'#c2603f'},head);E('circle',{cx:24,cy:-55,r:3.4,fill:'#c2603f'},head);
+  E('rect',{x:-23,y:-73,width:46,height:36,rx:12,fill:'#e07a5f'},head);
+  E('rect',{x:-17,y:-67,width:34,height:23,rx:8,fill:'#2b1d18'},head);
+  const eyes=E('g',{},head);
+  E('ellipse',{cx:-7,cy:-57,rx:3.3,ry:4.3,fill:'#ffe8b0'},eyes);E('ellipse',{cx:7,cy:-57,rx:3.3,ry:4.3,fill:'#ffe8b0'},eyes);
+  const hap=E('path',{d:'M-10.5 -55 Q-7 -61 -3.5 -55 M3.5 -55 Q7 -61 10.5 -55',stroke:'#ffe8b0','stroke-width':2.2,fill:'none','stroke-linecap':'round',opacity:0},head);
+  const zzz=E('path',{d:'M-10.5 -57 Q-7 -54 -3.5 -57 M3.5 -57 Q7 -54 10.5 -57',stroke:'#ffe8b0','stroke-width':2.2,fill:'none','stroke-linecap':'round',opacity:0},head);
+  const mouth=E('path',{d:'',stroke:'#ffe8b0','stroke-width':1.8,fill:'none','stroke-linecap':'round'},head);
+  const sweat=E('path',{d:'M28 -72 C31 -67 32 -64 28 -61 C24 -64 25 -67 28 -72 Z',fill:'#7dd3fc',opacity:0},head);
+  return {root,up,armL,armR,head,eyes,hap,zzz,mouth,ant,sweat};
+}
+function setBot(B,o){
+  A(B.root,{transform:`translate(${o.x.toFixed(1)} ${o.y.toFixed(1)}) scale(${(o.s||1).toFixed(3)})`,opacity:(o.op==null?1:o.op).toFixed(2)});
+  A(B.up,{transform:`translate(0 ${(o.bob||0).toFixed(2)})`});
+  A(B.head,{transform:`rotate(${(o.tilt||0).toFixed(1)} 0 -38)`});
+  A(B.armL,{transform:`rotate(${(o.armL||0).toFixed(1)} -16 -30)`});A(B.armR,{transform:`rotate(${(o.armR||0).toFixed(1)} 16 -30)`});
+  A(B.eyes,{opacity:(o.happy||o.sleep)?0:1,transform:`translate(${(o.lx||0).toFixed(1)} ${((o.ly||0)-57).toFixed(1)}) scale(1 ${o.blink?.15:o.oops?.6:1}) translate(0 57)`});
+  A(B.hap,{opacity:o.happy&&!o.sleep?1:0});A(B.zzz,{opacity:o.sleep?1:0});
+  A(B.mouth,{d:o.happy?'M-6.5 -51 Q0 -45 6.5 -51':o.oops?'M-4.5 -48 Q0 -51.5 4.5 -48':o.sleep?'M-3 -49 L3 -49':'M-4.5 -50 Q0 -47 4.5 -50'});
+  A(B.sweat,{opacity:o.oops?1:0});
+  A(B.ant,{fill:o.sleep?'#64748b':(o.antOn?'#fde68a':'#fbbf24'),r:o.antOn&&!o.sleep?5:4.2});
+}
+
+/* ---------- small parts ---------- */
+const FILES=[{n:'Donor report',c:'#60a5fa',d:'#2563eb'},{n:'Budget',c:'#34d399',d:'#059669'},{n:'Meeting notes',c:'#f59e7a',d:'#c2603f'}];
+function fileIco(p,x,y,c,d,s){const g=E('g',{transform:`translate(${x} ${y}) scale(${s||1})`},p);
+  E('path',{d:'M-11 -14 L4 -14 L11 -7 L11 14 L-11 14 Z',fill:c},g);E('path',{d:'M4 -14 L4 -7 L11 -7 Z',fill:d},g);return g}
+function bigFolder(p){const g=E('g',{},p);
+  E('path',{d:'M-80 52 L-80 -46 Q-80 -54 -72 -54 L-30 -54 L-18 -40 L72 -40 Q80 -40 80 -32 L80 52 Q80 60 72 60 L-72 60 Q-80 60 -80 52 Z',fill:'#d97706'},g);
+  E('rect',{x:-80,y:-26,width:160,height:86,rx:9,fill:'#fbbf24'},g);return g}
+function person(p,x,y,r,c){const g=E('g',{transform:`translate(${x} ${y})`},p);E('circle',{r,fill:c},g);
+  E('circle',{cx:0,cy:-r*.22,r:r*.36,fill:'#fff'},g);E('path',{d:`M${-r*.62} ${r*.62} Q0 ${r*.02} ${r*.62} ${r*.62} Z`,fill:'#fff'},g);return g}
+function badge(p,x,y){const g=E('g',{transform:`translate(${x} ${y})`,opacity:0},p),i=E('g',{},g);
+  E('circle',{r:24,fill:'#10b981'},i);
+  E('path',{d:'M-10 0 L-3 7 L11 -7',stroke:'#fff','stroke-width':5,fill:'none','stroke-linecap':'round','stroke-linejoin':'round'},i);
+  return {g,i}}
+function showBadge(b,u,keep){A(b.g,{opacity:(u>0?keep:0).toFixed(2)});A(b.i,{transform:`scale(${back(u).toFixed(3)})`})}
+/* a folder window with named files; W x H, centred on 0,0 */
+function makeFolderWin(p,W,H,fs){
+  const g=E('g',{},p),top=-H/2,left=-W/2;
+  E('rect',{x:left,y:top,width:W,height:H,rx:14,fill:'#fff',filter:'url(#sh2)'},g);
+  E('path',{d:`M${left} ${top+52} L${left} ${top+14} Q${left} ${top} ${left+14} ${top} L${-left-14} ${top} Q${-left} ${top} ${-left} ${top+14} L${-left} ${top+52} Z`,fill:'#f8fafc'},g);
+  folderIco(g,-80,top+26,'#fbbf24','#d97706',1.2);
+  E('text',{x:-58,y:top+34,style:`font-size:${fs+1}px;font-weight:800;fill:#1e293b`},g,'your-name-os');
+  const rows=FILES.map((F,i)=>{const y=top+66+i*68,x0=left+26,w=W-52,r=E('g',{},g);
+    E('rect',{x:x0,y,width:w,height:56,rx:11,fill:'#f8fafc'},r);
+    const hi=E('rect',{x:x0,y,width:w,height:56,rx:11,fill:'#dcfce7',stroke:'#34d399','stroke-width':2.5,opacity:0},r);
+    const bad=E('rect',{x:x0,y,width:w,height:56,rx:11,fill:'#fee2e2',stroke:'#f87171','stroke-width':2.5,opacity:0},r);
+    fileIco(r,x0+34,y+28,F.c,F.d,1.05);
+    E('text',{x:x0+62,y:y+36,style:`font-size:${fs}px;font-weight:700;fill:#1e293b`},r,F.n);
+    return {r,hi,bad,cy:y+28}});
+  return {g,rows}}
+function makeLaptop(parent){
+  const g=E('g',{opacity:0},parent);
+  E('path',{d:'M-346 196 L346 196 L374 214 Q377 223 366 223 L-366 223 Q-377 223 -374 214 Z',fill:'#374151'},g);
+  E('rect',{x:-70,y:196,width:140,height:6,rx:3,fill:'#4b5563'},g);
+  E('rect',{x:-318,y:-196,width:636,height:392,rx:20,fill:'#1f2937',filter:'url(#sh)'},g);
+  const c=E('clipPath',{id:'lscr'},defs);E('rect',{x:-302,y:-180,width:604,height:360,rx:6},c);
+  const scr=E('g',{'clip-path':'url(#lscr)'},g);
+  E('rect',{x:-302,y:-180,width:604,height:360,fill:'url(#wall)'},scr);
+  E('circle',{cx:200,cy:-110,r:130,fill:'rgba(255,255,255,.22)'},scr);
+  return {g,scr}}
+function tag(p,word,up){const g=E('g',{opacity:0},p),c=up?['#dbeafe','#1d4ed8']:['#dcfce7','#15803d'];
+  E('rect',{x:-62,y:-22,width:124,height:44,rx:22,fill:c[0],stroke:c[1],'stroke-width':2},g);
+  E('path',{d:up?'M-35 8 L-35 -8 M-43 0 L-35 -8 L-27 0':'M-35 -8 L-35 8 M-43 0 L-35 8 L-27 0',stroke:c[1],'stroke-width':3.4,fill:'none','stroke-linecap':'round','stroke-linejoin':'round'},g);
+  E('text',{x:10,y:8,'text-anchor':'middle',style:`font-size:22px;font-weight:800;fill:${c[1]}`},g,word);return g}
+function youSay(text,xr,y){const g=E('g',{opacity:0},ALL);const w=text.length*9.6+34,x=xr-w;
+  E('text',{x:xr-6,y:y-10,'text-anchor':'end',style:'font-size:13px;font-weight:700;letter-spacing:.12em;fill:#94a3b8'},g,'YOU');
+  E('rect',{x,y,width:w,height:44,rx:22,fill:'#fff',filter:'url(#sh2)'},g);
+  E('text',{x:x+w/2,y:y+28,'text-anchor':'middle',style:'font-size:18px;font-weight:600;fill:#1e293b'},g,text);return g}
+
+/* ================= the scene ================= */
+
+/* Git: saved versions under the folder */
+const SHELF=E('g',{opacity:0},ALL);
+E('text',{x:440,y:566,style:'font-size:14px;font-weight:800;letter-spacing:.14em;fill:#94a3b8'},SHELF,'SAVED VERSIONS');
+E('line',{x1:440,y1:578,x2:1160,y2:578,stroke:'#e2e8f0','stroke-width':2},SHELF);
+const CARDX=[560,800,1040],CARDY=642,CT=[5.0,10.2,12.8];
+const CARDS=[['Monday','Started the donor report'],['Tuesday','Added the budget'],['Wednesday','Added meeting notes']].map(([day,what])=>{
+  const g=E('g',{opacity:0},ALL);
+  const ring=E('rect',{x:-121,y:-58,width:242,height:116,rx:16,fill:'none',stroke:'#f59e7a','stroke-width':4,opacity:0,filter:'url(#glow)'},g);
+  E('rect',{x:-115,y:-52,width:230,height:104,rx:12,fill:'#fff',stroke:'#e2e8f0','stroke-width':1.5,filter:'url(#sh2)'},g);
+  E('rect',{x:-115,y:-40,width:6,height:80,rx:3,fill:'#e07a5f'},g);
+  E('text',{x:-96,y:-17,style:'font-size:21px;font-weight:800;fill:#1e293b'},g,day);
+  E('text',{x:-96,y:9,style:'font-size:15.5px;font-weight:600;fill:#475569'},g,what);
+  person(g,-85,31,10,'#e07a5f');E('text',{x:-69,y:36.5,style:'font-size:14px;font-weight:700;fill:#64748b'},g,'You');
+  return {g,ring}});
+
+/* GitHub: the laptop */
+const LAP=makeLaptop(ALL);
+const LWIN=makeFolderWin(LAP.scr,500,300,22);A(LWIN.g,{opacity:0});
+const LGLOW=E('rect',{x:-296,y:-174,width:592,height:348,rx:8,fill:'none',stroke:'#34d399','stroke-width':12,opacity:0},LAP.scr);
+
+/* the big folder (Git) */
+const WINB=makeFolderWin(ALL,720,290,24);A(WINB.g,{opacity:0});
+const OKB=badge(WINB.g,330,-118);
+const POOF=[0,1,2,3,4,5,6,7,8,9].map(i=>E('rect',{x:-6,y:-6,width:12,height:12,rx:3,fill:i%2?'#f87171':'#cbd5e1',opacity:0},ALL));
+
+/* GitHub: a cloud */
+const CL=E('g',{opacity:0},ALL);
+const CGLOW=E('ellipse',{cx:0,cy:-30,rx:225,ry:140,fill:'#bfdbfe',opacity:0,filter:'url(#glow)'},CL);
+const CB=E('g',{filter:'url(#sh)'},CL);
+for(const [cx,cy,r] of [[-130,-5,65],[-40,-60,88],[70,-55,80],[150,0,62]])E('circle',{cx,cy,r,fill:'#fff'},CB);
+E('rect',{x:-200,y:-30,width:400,height:110,rx:55,fill:'#fff'},CB);
+E('text',{x:0,y:124,'text-anchor':'middle',style:'font-size:27px;font-weight:800;fill:#1e293b'},CL,'GitHub');
+const CSLOT=E('path',{d:'M-80 52 L-80 -46 Q-80 -54 -72 -54 L-30 -54 L-18 -40 L72 -40 Q80 -40 80 -32 L80 52 Q80 60 72 60 L-72 60 Q-80 60 -80 52 Z',fill:'none',stroke:'#cbd5e1','stroke-width':3,'stroke-dasharray':'9 7',transform:'translate(0 -25) scale(.7)',opacity:0},CL);
+const CFOLD=E('g',{opacity:0},CL);A(bigFolder(CFOLD),{transform:'translate(0 -25) scale(.7)'});
+E('text',{x:0,y:46,'text-anchor':'middle',style:'font-size:17px;font-weight:800;fill:#1e293b'},CFOLD,'your-name-os');
+
+/* the ghost copy of the folder (becomes a saved version, or comes back) */
+const GH=E('g',{opacity:0},ALL);
+E('rect',{x:-360,y:-145,width:720,height:290,rx:14,fill:'#fff',stroke:'#cbd5e1','stroke-width':3},GH);
+E('rect',{x:-360,y:-145,width:720,height:52,rx:14,fill:'#f1f5f9'},GH);
+for(let i=0;i<3;i++)E('rect',{x:-334,y:-79+i*68,width:668,height:56,rx:11,fill:'#f1f5f9'},GH);
+
+/* the folder copy that goes up and comes down */
+const FLY=E('g',{opacity:0},ALL);bigFolder(FLY);
+const TPUSH=tag(ALL,'push',true),TPULL=tag(ALL,'pull',false);
+
+/* the bot, what you say, words */
+const BOT=makeBot(ALL);
+const SAY1=youSay('Save my work.',420,205),SAY1W=[[3.0,5.0],[8.6,9.7],[11.3,12.4]];
+const SAY2=youSay('Save my work.',400,290),SAY2W=[[23.9,25.6]];
+const HLT=['This is your folder.','Every save keeps a version.','Each version says what changed, when, and who.',
+  'Deleted something by mistake?','Go back to an earlier version.','GitHub keeps a copy of your folder online.',
+  'Push sends your work up.','Pull brings the newest version down.','Git keeps the history.'];
+const SUBT={1:'Like track changes in Word, for your whole folder.',4:'Like undo, for your whole folder.',
+  6:'Claude does it when you say "save my work".',7:'Pull before you start. Push when you stop.',8:'GitHub keeps a copy online.'};
+const SEC=E('text',{x:800,y:44,'text-anchor':'middle',class:'sec',opacity:0},ALL,'');
+const HLS=HLT.map(s=>E('text',{x:800,y:98,'text-anchor':'middle',class:'hl',opacity:0},ALL,s));
+const SUBS=Object.keys(SUBT).map(k=>({k:+k,e:E('text',{x:800,y:140,'text-anchor':'middle',class:'sub',opacity:0},ALL,SUBT[k])}));
+const DOTS=STEPS.map((_,i)=>E('circle',{cx:800+(i-(STEPS.length-1)/2)*20,cy:872,r:4.5,fill:'#d6d3cc'},ALL));
+
+/* where things are */
+const K_BOT=[[0,[1285,468,1.5]],[20.8,[1285,468,1.5]],[22.0,[830,665,1.3]]];
+const LAPX=470,LAPY=500,LAPS=.75,toLap=[470,495,.4],toCloud=[1180,355,.7];
+
+let stepNow=0;
+function render(T,I){
+  /* words */
+  HLS.forEach((e,i)=>{const [a,b]=STEPS[i];A(e,{opacity:(seg(T,a+.3,a+.75)*(i<HLS.length-1?1-seg(T,b,b+.3):1)).toFixed(2)})});
+  SUBS.forEach(({k,e})=>{const [a,b]=STEPS[k];A(e,{opacity:(seg(T,a+.7,a+1.2)*(k<STEPS.length-1?1-seg(T,b,b+.3):1)).toFixed(2)})});
+  const sc=SECTIONS.find(([a,b])=>stepNow>=a&&stepNow<b);if((sc?sc[2]:'')!==SEC.textContent)SEC.textContent=sc?sc[2]:'';
+  A(SEC,{opacity:sc?.95:0});
+  DOTS.forEach((d,i)=>A(d,{fill:i===stepNow?'#1e293b':i<stepNow?'#a8a29e':'#d6d3cc',r:i===stepNow?6:4.5}));
+  const say=(g,W)=>{const v=Math.max(0,...W.map(([a,b])=>win(T,a,b,.25)));A(g,{opacity:v.toFixed(2),transform:`translate(0 ${((1-v)*8).toFixed(1)})`})};
+  say(SAY1,SAY1W);say(SAY2,SAY2W);
+
+  /* ---- Git: the big folder ---- */
+  let [wx,wy,ws]=kf(T,[[20.8,[800,325,1]],[22.0,[470,500,.52]]]);
+  if(T<.9)ws*=lerp(.92,1,back(seg(T,.2,.9)));
+  A(WINB.g,{opacity:(seg(T,.2,.6)*(1-seg(T,21.7,22.0))).toFixed(2),transform:tr(wx,wy,ws)});
+  const R=WINB.rows;
+  {const a=seg(T,1.0,1.5);A(R[0].r,{opacity:a.toFixed(2),transform:`translate(${(-24*(1-a)).toFixed(1)} 0)`})}
+  {let op=seg(T,7.9,8.5),dx=-24*(1-seg(T,7.9,8.5)),s=1;
+    if(T>=13.8&&T<14.5)dx=Math.sin((T-13.8)*48)*9*(1-seg(T,14.3,14.5));
+    if(T>=14.5&&T<18.8){op=1-seg(T,14.5,15.1);s=1-.2*seg(T,14.5,15.1)}
+    if(T>=18.8){op=seg(T,18.8,19.3);dx=0}
+    A(R[1].r,{opacity:op.toFixed(2),transform:`translate(${dx.toFixed(1)} ${R[1].cy}) scale(${s.toFixed(3)}) translate(0 ${-R[1].cy})`});
+    A(R[1].hi,{opacity:Math.max(win(T,8.0,10.2,.3),T>=18.8?win(T,18.8,20.4,.3):0).toFixed(2)});
+    A(R[1].bad,{opacity:(T>=13.9&&T<18.8?seg(T,13.9,14.3):0).toFixed(2)})}
+  {const a=seg(T,10.7,11.3),dy=T<18.6?-68*eio(seg(T,15.1,15.7)):-68*(1-eio(seg(T,18.6,19.1)));
+    A(R[2].r,{opacity:a.toFixed(2),transform:`translate(${(-24*(1-a)).toFixed(1)} ${dy.toFixed(1)})`});
+    A(R[2].hi,{opacity:win(T,10.8,13.2,.3).toFixed(2)})}
+  showBadge(OKB,seg(T,19.2,19.6),1);
+  POOF.forEach((p,i)=>{const u=seg(T,14.5,15.3),an=i/POOF.length*Math.PI*2,d=40+90*eo(u);
+    A(p,{opacity:(u>0&&u<1?1-u:0).toFixed(2),transform:`translate(${(800+Math.cos(an)*d*1.6).toFixed(1)} ${(342+Math.sin(an)*d*.6).toFixed(1)}) rotate(${(u*200+i*30).toFixed(0)})`})});
+  /* saved versions */
+  const shOut=1-seg(T,20.5,21.0);
+  A(SHELF,{opacity:(seg(T,2.5,3.1)*shOut).toFixed(2)});
+  CARDS.forEach((c,i)=>{const u=seg(T,CT[i],CT[i]+.5);
+    A(c.g,{opacity:(seg(T,CT[i],CT[i]+.35)*shOut).toFixed(2),transform:tr(CARDX[i],CARDY,lerp(.85,1,back(u)))});
+    A(c.ring,{opacity:(i===2?pulse(T,16.9,17.9):0).toFixed(2)})});
+  /* the ghost copy: three saves down, one restore up */
+  let gp=null,gop=0;
+  for(const [a,b,i] of [[3.9,5.3,0],[9.2,10.4,1],[11.9,13.0,2]])if(T>=a&&T<b){gp=fly(T,a,b,[800,325,1],[CARDX[i],CARDY,.32],40);gop=seg(T,a,a+.2)*(1-seg(T,b-.3,b))}
+  if(T>=17.6&&T<19.0){gp=fly(T,17.6,19.0,[CARDX[2],CARDY,.32],[800,325,1],60);gop=seg(T,17.6,17.8)*(1-seg(T,18.7,19.0))}
+  A(GH,{opacity:gop.toFixed(2)});if(gp)A(GH,{transform:tr(gp[0],gp[1],gp[2])});
+
+  /* ---- GitHub: the laptop and the cloud ---- */
+  A(LAP.g,{transform:tr(LAPX,LAPY,LAPS*(T<21.8?back(seg(T,21.0,21.8)):1)),opacity:T<21.0?0:1});
+  A(LWIN.g,{opacity:seg(T,21.7,22.0).toFixed(2)});
+  A(LGLOW,{opacity:Math.max(pulse(T,30.2,30.9),pulse(T,31.7,32.5)).toFixed(2)});
+  A(CL,{transform:tr(1180,380,T<22.7?back(seg(T,22.0,22.7)):1),opacity:T<22.0?0:1});
+  A(CGLOW,{opacity:(.55*Math.max(pulse(T,26.8,27.6),pulse(T,32.2,33.0))).toFixed(2)});
+  A(CSLOT,{opacity:(T<26.75?seg(T,22.5,22.9):0).toFixed(2)});
+  A(CFOLD,{opacity:T<26.75?0:1});
+  let f=null,tg=null;
+  if(T>=25.0&&T<26.8){f=fly(T,25.0,26.8,toLap,toCloud,160);tg=TPUSH}
+  else if(T>=28.5&&T<30.3){f=fly(T,28.5,30.3,toCloud,toLap,120);tg=TPULL}
+  A(FLY,{opacity:f?1:0});[TPUSH,TPULL].forEach(x=>{if(x!==tg)A(x,{opacity:0})});
+  if(f){A(FLY,{transform:tr(f[0],f[1],f[2])});A(tg,{opacity:1,transform:`translate(${(f[0]+104).toFixed(1)} ${(f[1]-54).toFixed(1)})`})}
+
+  /* ---- the bot ---- */
+  const [bx,by,bs]=kf(T,K_BOT);
+  const o={x:bx,y:by,s:bs,op:seg(T,.9,1.4),blink:blink(I,3.3,.6),antOn:Math.sin(I*4)>.6,bob:Math.sin(I*3)*1.2};
+  const inn=(a,b)=>T>=a&&T<b;
+  if(inn(1.4,2.2))o.armR=-125-Math.sin((T-1.4)*12)*18;
+  if(inn(3.7,4.4)||inn(9.0,9.6)||inn(11.7,12.3)){o.armR=-115;o.ly=-2;o.lx=-2}
+  if(inn(4.4,5.6)||inn(9.6,10.6)||inn(12.3,13.4))o.happy=true;
+  if(inn(14.0,16.6)){o.oops=true;o.tilt=5*Math.sin((T-14.0)*4)}
+  if(inn(17.6,19.0)){o.ly=-3;o.lx=-3}
+  if(inn(19.0,20.4)){o.happy=true;const u=pulse(T,19.2,20.2);o.armL=140*u;o.armR=-140*u}
+  if(inn(20.8,22.0))o.bob=-Math.abs(Math.sin(T*14))*4;
+  if(inn(24.7,25.3))o.armR=-100*pulse(T,24.7,25.3)-20;
+  if(inn(25.3,26.8)){o.ly=-3;o.lx=3}
+  if(inn(26.9,28.0))o.happy=true;
+  if(inn(28.5,30.3)){o.ly=-3;o.lx=2}
+  if(inn(30.3,31.4))o.happy=true;
+  if(T>=31.6){o.happy=true;o.armR=-125-Math.sin(I*9)*18}
+  setBot(BOT,o);
+}
+
+/* ---------- you move through the steps ---------- */
+/* the step plays on the real clock from where it started, then holds at its end */
+let k=0,T=0,T0=0,w0=performance.now(),lock=0;
+const hint=document.getElementById('hint');
+const curT=()=>Math.min(STEPS[k][1],T0+(performance.now()-w0)/1000);
+function setT(t){T0=t;w0=performance.now();T=t}
+function frame(now){T=curT();stepNow=k;render(T,now/1000);requestAnimationFrame(frame)}
+function next(){T=curT();if(T<STEPS[k][1]-.05){setT(STEPS[k][1]);return}if(k<STEPS.length-1){k++;setT(STEPS[k][0])}}
+function prev(){if(k>0){k--;setT(STEPS[k][0])}else setT(0)}
+function restart(){k=0;setT(0)}
+const q=new URLSearchParams(location.search);
+if(q.has('t')||q.has('step')){hint.style.display='none';
+  if(q.has('step')){k=clamp((parseInt(q.get('step'))||1)-1,0,STEPS.length-1);T=STEPS[k][1]}
+  else{T=parseFloat(q.get('t'))||0;k=Math.max(0,STEPS.findIndex(([a,b])=>T>=a&&T<b));if(T>=STEPS[STEPS.length-1][0])k=STEPS.length-1}
+  stepNow=k;render(T,0)}
+else{requestAnimationFrame(frame);setTimeout(()=>{hint.style.opacity=0},6000)}
+addEventListener('keydown',e=>{
+  if(['ArrowRight','ArrowDown','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();next()}
+  else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].includes(e.key)){e.preventDefault();prev()}
+  else if(e.key==='r'||e.key==='R'||e.key==='Home')restart();
+  else if(e.key==='f'||e.key==='F'){if(!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{});else document.exitFullscreen()}});
+addEventListener('click',next);
+addEventListener('wheel',e=>{e.preventDefault();const now=performance.now();if(now<lock||Math.abs(e.deltaY)<8)return;lock=now+900;(e.deltaY>0?next:prev)()},{passive:false});
+})();
+</script>
+<script>addEventListener('keydown',function(e){if(e.key==='Escape'&&!document.fullscreenElement){location.href='./'}});</script>
+</body>
+</html>
