@@ -381,6 +381,6 @@ addEventListener('click',next);
 addEventListener('wheel',e=>{e.preventDefault();const now=performance.now();if(now<lock||Math.abs(e.deltaY)<8)return;lock=now+900;(e.deltaY>0?next:prev)()},{passive:false});
 })();
 </script>
-<script>addEventListener('keydown',function(e){if(e.key==='Escape'&&!document.fullscreenElement){location.href='./'}});</script>
+<script>(function(){var top=window.top===window;if(!top){var h=document.getElementById('hint');if(h)h.textContent=h.textContent.replace(' · Esc: all visuals','')}addEventListener('keydown',function(e){if(e.key==='Escape'&&!document.fullscreenElement&&top){location.href='./'}if(!top&&/^[1-9]$/.test(e.key)){parent.postMessage({go:+e.key},'*')}})})();</script>
 </body>
 </html>
